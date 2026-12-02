@@ -1,0 +1,13 @@
+RAKS MCP
+
+[x] Utworzyć lokalny serwer MCP stdio.
+[x] Ograniczyć nawigację do widocznych okien RaksSQL.exe.
+[x] Dodać listę okien, odczyt kontrolek, nawigację i pola wyszukiwania.
+[x] Udokumentować konfigurację klienta MCP.
+[x] Sprawdzić wykrywanie narzędzi MCP i odpowiedź listy okien RAKSSQL.
+[x] Dodać instalator Windows i tunel SSH dla AgentDashboard/OpenHands.
+[x] Dodać Streamable HTTP z tokenem i zachować lokalne stdio.
+[x] Sprawdzić instalację bez Node w PATH, oba transporty MCP i obsługę odmowy połączenia SSH.
+[ ] Potwierdzić tunel i wywołanie MCP z docelowego procesu OpenHands.
+[ ] Potwierdzić widoczność kontrolek w zalogowanej sesji RAKSSQL.
+[ ] Ustalić, które starsze kontrolki wymagają obsługi wizualnej.

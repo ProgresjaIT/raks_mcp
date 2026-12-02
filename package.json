@@ -1,0 +1,17 @@
+{
+  "name": "raks-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local MCP server for navigating the RAKSSQL Windows interface",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.27.1",
+    "zod": "^4.6.7"
+  }
+}
