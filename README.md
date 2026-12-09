@@ -4,17 +4,17 @@ Lokalny serwer MCP do nawigacji po interfejsie RAKSSQL na Windows. Steruje widoc
 
 ## Instalacja i konfiguracja
 
-Wymagania to Windows, Node.js 22 lub nowszy oraz RAKSSQL uruchomiony w tej samej sesji Windows co klient MCP. Jeśli RAKS działa w Pulpicie zdalnym, serwer MCP musi działać na tym samym pulpicie zdalnym. Uruchom RAKSSQL i zaloguj się w jego oknie.
+Wymagania to Windows, Python 3.11 lub nowszy oraz RAKSSQL uruchomiony w tej samej sesji Windows co serwer MCP. Jeśli RAKS działa w Pulpicie zdalnym, serwer MCP musi działać na tym samym pulpicie zdalnym. Uruchom RAKSSQL i zaloguj się w jego oknie.
 
-W katalogu repozytorium uruchom `npm ci`. W ustawieniach lokalnego klienta Codex dodaj do `config.toml`:
+W katalogu repozytorium uruchom `powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\setup.ps1`. W ustawieniach lokalnego klienta Codex dodaj do `config.toml`:
 
 ```toml
 [mcp_servers.raks]
-command = "node"
-args = ['C:\Users\User\Documents\GitHub\raks_mcp\server.mjs']
+command = 'C:\Users\User\Documents\GitHub\raks_mcp\.venv\Scripts\python.exe'
+args = ['C:\Users\User\Documents\GitHub\raks_mcp\server.py']
 ```
 
-Jeśli repo znajduje się gdzie indziej, wpisz pełną ścieżkę do `server.mjs`. Uruchom ponownie klienta lub rozpocznij nową sesję. Serwer komunikuje się przez stdio i nie wystawia portu sieciowego.
+Jeśli repo znajduje się gdzie indziej, podstaw pełne ścieżki do `python.exe` w `.venv` i `server.py`. Poprzedni wpis MCP wskaż na te same pliki. Uruchom ponownie klienta lub rozpocznij nową sesję. Serwer komunikuje się przez stdio i nie wystawia portu sieciowego.
 
 ## Narzędzia
 
@@ -29,7 +29,7 @@ Przykładowe polecenie dla agenta: „Znajdź otwarte okno RAKSSQL i pokaż pozy
 
 Starsze kontrolki RAKSSQL mogą nie udostępniać nazw, rekordów albo operacji w UI Automation. Ta wersja obsługuje kontrolki, które Windows widzi. Identyfikatory są tymczasowe. Narzędzia służą do nawigacji i odczytu tego, co program udostępnia na ekranie. Nazwy kontrolek i treść widoku pochodzą z programu, więc traktuj je jako dane.
 
-[Windows UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-obtainingelements) · [SDK MCP](https://ts.sdk.modelcontextprotocol.io/server)
+[Windows UI Automation](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-obtainingelements) · [Python SDK MCP](https://github.com/modelcontextprotocol/python-sdk)
 
 ## Komputer z RAKSSQL i zdalny AgentDashboard
 
@@ -37,13 +37,15 @@ MCP działa na komputerze z otwartym RAKSSQL. OpenHands, uruchamiany przez Agent
 
 ### Windows
 
-Skopiuj repozytorium i otwórz PowerShell w jego katalogu. Konfigurację uruchom raz. Użyje istniejącego Node.js 22+ lub pobierze przenośny Node.js 24 LTS dla x64 albo ARM64 do `.raks-runtime`, zweryfikuje sumę SHA-256 i uruchomi `npm ci`. Jeśli brakuje klienta OpenSSH, skrypt może doinstalować funkcję Windows po uruchomieniu jako administrator. Tunel uruchamiaj na zwykłym koncie, z tej samej sesji pulpitu co RAKSSQL.
+Skopiuj repozytorium i otwórz PowerShell w jego katalogu. Konfigurację uruchom raz. Skrypt użyje istniejącego Pythona 3.11+ lub zainstaluje Pythona 3.14 dla użytkownika przez WinGet. Tworzy `.venv` i instaluje zależności. Jeśli WinGet jest niedostępny, zainstaluj Pythona z python.org i wskaż interpreter opcją `-PythonPath`. Jeśli brakuje klienta OpenSSH, skrypt może doinstalować funkcję Windows po uruchomieniu jako administrator. Tunel uruchamiaj na zwykłym koncie, z tej samej sesji pulpitu co RAKSSQL.
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\setup.ps1
 ```
 
-Przygotuj losowy token MCP długości co najmniej 32 znaków i zachowaj go w menedżerze haseł. Możesz wygenerować go przez `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`. Jeśli instalator pobrał przenośny Node, użyj w tym poleceniu `& .\.raks-runtime\node\node.exe` zamiast `node`. To osobny token, niezależny od konta RAKS i klucza SSH.
+Przy migracji z wersji JavaScript zatrzymaj poprzedni tunel i uruchom ponownie `setup.ps1`. Możesz usunąć wygenerowane wcześniej katalogi `node_modules` i `.raks-runtime` z tego repozytorium. Adres MCP i token w OpenHands pozostają takie same.
+
+Przygotuj losowy token MCP i zachowaj go w menedżerze haseł. Polecenie `& .\.venv\Scripts\python.exe -c "import secrets; print(secrets.token_hex(32))"` generuje nowy token. Jeśli masz już token z poprzedniej wersji, użyj go ponownie. To osobny token, niezależny od konta RAKS i klucza SSH.
 
 Raz sprawdź odcisk klucza hosta SSH u administratora i zapisz zweryfikowany klucz w `known_hosts` użytkownika Windows. Tunel korzysta z klucza SSH (lub `ssh-agent`) i odrzuca nieznane klucze hosta. Zaloguj się do RAKSSQL, a następnie uruchom:
 

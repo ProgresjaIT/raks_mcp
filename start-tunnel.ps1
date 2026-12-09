@@ -18,27 +18,24 @@ if ($RemoteBind -ne '127.0.0.1' -and $RemoteBind -notmatch '^(10\.|172\.(1[6-9]|
     throw 'RemoteBind musi byc 127.0.0.1 lub konkretnym prywatnym adresem IPv4.'
 }
 
-$node = Join-Path $PSScriptRoot '.raks-runtime\node\node.exe'
-if (-not (Test-Path -LiteralPath $node -PathType Leaf)) {
-    $node = (Get-Command node.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-}
+$python = Join-Path $PSScriptRoot '.venv\Scripts\python.exe'
 $ssh = (Get-Command ssh.exe -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1).Source
-if (-not $node -or -not $ssh -or -not (Test-Path -LiteralPath (Join-Path $PSScriptRoot 'node_modules\@modelcontextprotocol\sdk\package.json'))) {
+if (-not (Test-Path -LiteralPath $python -PathType Leaf) -or -not $ssh) {
     throw 'Brakuje zaleznosci. Uruchom setup.ps1.'
 }
 
-$argsForNode = @( (Join-Path $PSScriptRoot 'tunnel.mjs'), $ssh, $SshHost, $SshUser, $SshPort, $RemoteBind, $RemotePort )
-if ($IdentityFile) { $argsForNode += (Resolve-Path -LiteralPath $IdentityFile).Path }
+$tunnelArgs = @( (Join-Path $PSScriptRoot 'tunnel.py'), $ssh, $SshHost, $SshUser, $SshPort, $RemoteBind, $RemotePort )
+if ($IdentityFile) { $tunnelArgs += (Resolve-Path -LiteralPath $IdentityFile).Path }
 
 $hadToken = Test-Path Env:RAKS_MCP_TOKEN
 try {
     if (-not $hadToken) {
-        $secret = Read-Host 'Token MCP skonfigurowany tez w OpenHands' -AsSecureString
+        $secret = Read-Host 'Wklej wlasny token MCP (ten sam ustaw pozniej w OpenHands)' -AsSecureString
         $ptr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secret)
         try { $env:RAKS_MCP_TOKEN = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($ptr) }
         finally { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($ptr); $secret.Dispose() }
     }
-    & $node @argsForNode
+    & $python @tunnelArgs
     $result = $LASTEXITCODE
 } finally {
     if (-not $hadToken) { Remove-Item Env:RAKS_MCP_TOKEN -ErrorAction SilentlyContinue }

@@ -7,7 +7,9 @@ RAKS MCP
 [x] Sprawdzić wykrywanie narzędzi MCP i odpowiedź listy okien RAKSSQL.
 [x] Dodać instalator Windows i tunel SSH dla AgentDashboard/OpenHands.
 [x] Dodać Streamable HTTP z tokenem i zachować lokalne stdio.
-[x] Sprawdzić instalację bez Node w PATH, oba transporty MCP i obsługę odmowy połączenia SSH.
+[x] Przenieść serwer i tunel na Pythona oraz zaktualizować instalator.
+[x] Sprawdzić instalację bez Node, oba transporty MCP i obsługę odmowy połączenia SSH.
+[x] Przełączyć lokalną konfigurację Codexa na Python.
 [ ] Potwierdzić tunel i wywołanie MCP z docelowego procesu OpenHands.
 [ ] Potwierdzić widoczność kontrolek w zalogowanej sesji RAKSSQL.
 [ ] Ustalić, które starsze kontrolki wymagają obsługi wizualnej.

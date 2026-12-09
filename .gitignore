@@ -1,3 +1,5 @@
 node_modules/
 .raks-runtime/
+.venv/
+__pycache__/
 *.log
