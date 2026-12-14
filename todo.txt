@@ -13,3 +13,45 @@ RAKS MCP
 [ ] Potwierdzić tunel i wywołanie MCP z docelowego procesu OpenHands.
 [ ] Potwierdzić widoczność kontrolek w zalogowanej sesji RAKSSQL.
 [ ] Ustalić, które starsze kontrolki wymagają obsługi wizualnej.
+
+
+RAKS MCP v2 — dostęp bezpośredni do Firebirda (bez UIA, bez okna)
+
+Cel: MCP odpytuje bazę RAKSa wprost, przy ZAMKNIĘTYM RAKSSQL. KG/KG to konto
+operatora w aplikacji, nie konto Firebirda — do bazy trzeba użyć loginu
+Firebirda, którego używa sam RAKS. Ten login i dokładny SQL wyciągamy
+podsłuchując ruch na porcie 3050 (serwer 192.168.80.21).
+
+Faza 1 — dane logowania do Firebirda  [ZROBIONE INACZEJ]
+[x] Login/hasło Firebirda (RAKS3000) odzyskane z binarki R3API.bpl
+    (Blowfish/ECB, klucz = GUID jako ASCII). Sniff/proxy niepotrzebny.
+    fb_proxy.py zostaje w repo jako nieużywany wariant.
+
+Faza 2 — schemat i odczyt  [ZROBIONE]
+[x] Połączenie z bazą: Python + firebird-driver + 64-bit fbclient 4.0.7
+    (klient RAKSa jest 32-bit -> WinError 193; pobrany x64 do Downloads\fb407).
+[x] Schemat odczytany z RDB$ (654 tabele). Model zmapowany i zweryfikowany:
+    - GM_TOWARY (ID=PK, SKROT=indeks, NAZWA, GTIN, GRUPA->GM_GRUPYT.ID)
+    - stan: GM_MAGAZYN (ID_TOWAR, MAGNUM->GM_MAGAZYNY.ID, ILOSC, rezerwacje)
+    - ceny: GM_CENNIK (ID_TOWARU, IDCENY->GM_CENY, CENA/CENAB)
+    - baza w WIN1250 (connect charset="WIN1250").
+[x] Serwer MCP read-only: raks_db_server.py (FastMCP, stdio).
+    Narzędzia: raks_magazyny, raks_szukaj_towar, raks_towar, raks_stan.
+    Hasło z env RAKS_FB_PASSWORD (NIE w kodzie). Zapytania przetestowane 1:1.
+
+Faza 2b — wdrożenie przez OpenHands (ad.leadprogressai.app)
+[ ] Tunel z DELL-a do OpenHands (reverse), żeby OpenHands dosięgnął Firebirda
+    192.168.80.21:3050 (OpenHands nie widzi LAN, tylko DELL go widzi).
+[ ] Zainstalować raks_db_server na OpenHands przez mcp-loader (stdio).
+    Na Linuksie OpenHands: libfbclient + firebird-driver; DSN przez tunel.
+[ ] Przekazać creds jako sekret/env mcp-loadera (nie w repo).
+[ ] Test end-to-end: wywołanie narzędzi MCP z OpenHands.
+
+Faza 3 — zapis (OSTROŻNIE, osobny etap)
+[ ] Ustalić, czy Integrator (REST na :5000) da się uruchomić — zapisy przez
+    wspierany interfejs, nie bezpośrednio do tabel.
+[ ] Zapisy wprost do Firebirda tylko po pełnym zrozumieniu numeracji, stanów,
+    VAT i triggerów. Domyślnie MCP pozostaje read-only.
+
+Uwaga bezpieczeństwa: odczyt wprost z bazy jest w miarę bezpieczny; zapis
+z pominięciem logiki aplikacji RAKSa może rozjechać spójność danych.
