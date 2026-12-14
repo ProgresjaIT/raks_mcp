@@ -24,8 +24,8 @@ Hasło **nie jest** w kodzie. Serwer czyta konfigurację z env:
 
 | Zmienna | Opis |
 | --- | --- |
-| `RAKS_FB_DSN` | `host/port:ścieżka_bazy`, np. `192.168.80.21/3050:d:\programy\raks\data\F00001.fdb` |
-| `RAKS_FB_USER` | Login Firebirda (domyślnie `RAKS3000`). |
+| `RAKS_FB_DSN` | `host/port:ścieżka_bazy`, np. `<ip-serwera>/3050:<ścieżka\do\bazy.fdb>` (wymagane) |
+| `RAKS_FB_USER` | Login Firebirda (wymagane). |
 | `RAKS_FB_PASSWORD` | Hasło Firebirda (wymagane). |
 | `RAKS_FB_CHARSET` | Kodowanie połączenia (domyślnie `WIN1250` — baza RAKSa). |
 | `RAKS_FB_CLIENT` | Opcjonalna ścieżka do `fbclient` (gdy autodetekcja zawiedzie). |
@@ -41,6 +41,8 @@ znajdzie `fbclient.dll` sam).
 
 ```powershell
 py -m pip install -r requirements.txt
+$env:RAKS_FB_DSN = "<ip-serwera>/3050:<ścieżka\do\bazy.fdb>"
+$env:RAKS_FB_USER = "<login>"
 $env:RAKS_FB_PASSWORD = "..."
 py raks_db_server.py   # stdio MCP
 ```
@@ -55,7 +57,7 @@ sieć widzi.
 1. **Tunel** (z komputera w sieci RAKSa): wystaw Firebird na hoście OpenHands.
 
    ```powershell
-   ssh -N -R 127.0.0.1:3050:192.168.80.21:3050 UZYTKOWNIK@HOST_OPENHANDS
+   ssh -N -R 127.0.0.1:3050:<IP_FIREBIRD>:3050 UZYTKOWNIK@HOST_OPENHANDS
    ```
 
    Jeśli OpenHands/serwer MCP działa w kontenerze, jego `127.0.0.1` to kontener,
@@ -75,7 +77,7 @@ sieć widzi.
    - `env_keys`: `RAKS_FB_DSN`, `RAKS_FB_USER`, `RAKS_FB_PASSWORD`, `RAKS_FB_CHARSET`.
 
 3. **Zatwierdzenie** (pracownik w AgentDashboard): wybór profilu agenta i wpisanie
-   sekretów (DSN wskazujący adres bramy:3050, `RAKS3000`, hasło). Sekretów nie
+   sekretów (DSN wskazujący adres bramy:3050, login, hasło). Sekretów nie
    podaje się w czacie.
 
 4. **Test**: `mcp_test` / `mcp_call_tool raks_szukaj_towar`. Gdyby klient Firebird 3

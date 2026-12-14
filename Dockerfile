@@ -19,8 +19,8 @@ COPY raks_db_server.py /app/raks_db_server.py
 RUN pip install --no-cache-dir "mcp==1.30.0" "firebird-driver>=1.10"
 
 # Konfiguracja wchodzi przez env (sekrety z AgentDashboard -> .env kontenera):
-#   RAKS_FB_DSN       host:port:ścieżka_bazy osiągalne z kontenera (przez tunel z DELL-a)
-#   RAKS_FB_USER      RAKS3000
+#   RAKS_FB_DSN       host/port:ścieżka_bazy osiągalne z kontenera (przez tunel)
+#   RAKS_FB_USER      login Firebirda
 #   RAKS_FB_PASSWORD  (sekret)
 #   RAKS_FB_CHARSET   WIN1250 (domyślne)
 #   RAKS_FB_CLIENT    opcjonalnie, gdy libfbclient jest w nietypowej ścieżce

@@ -4,13 +4,14 @@ Nie dotyka interfejsu RAKSa ani jego ustawień: łączy się wprost do serwera
 Firebird (SRP + WireCrypt obsługiwane przez klienta fbclient 64-bit) i udostępnia
 kartotekę towarów, stany magazynowe i ceny jako narzędzia MCP.
 
-Konfiguracja przez zmienne środowiskowe (hasło NIE jest zaszyte w kodzie):
-    RAKS_FB_DSN       np. 192.168.80.21/3050:d:\\programy\\raks\\data\\F00001.fdb
-    RAKS_FB_USER      domyślnie RAKS3000
-    RAKS_FB_PASSWORD  wymagane
-    RAKS_FB_CHARSET   domyślnie WIN1250 (baza RAKSa jest w Windows-1250)
-    RAKS_FB_CLIENT    ścieżka do 64-bit fbclient.dll; gdy pusta, szukany jest
-                      w  %USERPROFILE%\\Downloads\\fb407\\**\\fbclient.dll
+Cała konfiguracja (w tym adres serwera i login) przez zmienne środowiskowe —
+nic wrażliwego nie jest zaszyte w kodzie:
+    RAKS_FB_DSN       wymagane; host/port:ścieżka_bazy, np. HOST/3050:/ścieżka/baza.fdb
+    RAKS_FB_USER      wymagane; login Firebirda
+    RAKS_FB_PASSWORD  wymagane; hasło Firebirda
+    RAKS_FB_CHARSET   opcjonalne; domyślnie WIN1250 (baza RAKSa jest w Windows-1250)
+    RAKS_FB_CLIENT    opcjonalne; ścieżka do fbclient. Gdy pusta: na Windows szukany
+                      w %USERPROFILE%\\Downloads\\fb407, na Linux systemowy libfbclient.
 """
 
 import datetime
@@ -24,11 +25,8 @@ from mcp.server.fastmcp import FastMCP
 from mcp.types import ToolAnnotations
 from pydantic import Field
 
-DSN = os.environ.get(
-    "RAKS_FB_DSN",
-    r"192.168.80.21/3050:d:\programy\raks\data\F00001.fdb",
-)
-USER = os.environ.get("RAKS_FB_USER", "RAKS3000")
+DSN = os.environ.get("RAKS_FB_DSN")
+USER = os.environ.get("RAKS_FB_USER")
 PASSWORD = os.environ.get("RAKS_FB_PASSWORD")
 CHARSET = os.environ.get("RAKS_FB_CHARSET", "WIN1250")
 
@@ -61,9 +59,20 @@ def _connect():
     global _connection
     from firebird.driver import connect, driver_config
 
-    if not PASSWORD:
+    missing = [
+        name
+        for name, value in (
+            ("RAKS_FB_DSN", DSN),
+            ("RAKS_FB_USER", USER),
+            ("RAKS_FB_PASSWORD", PASSWORD),
+        )
+        if not value
+    ]
+    if missing:
         raise RuntimeError(
-            "Brak hasła: ustaw zmienną środowiskową RAKS_FB_PASSWORD."
+            "Brak wymaganej konfiguracji (zmienne środowiskowe): "
+            + ", ".join(missing)
+            + "."
         )
 
     client = _locate_client()
