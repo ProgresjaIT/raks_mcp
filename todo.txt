@@ -1,57 +1,40 @@
-RAKS MCP
+RAKS MCP — odczyt z bazy Firebird (read-only, bez okna RAKSa)
 
-[x] Utworzyć lokalny serwer MCP stdio.
-[x] Ograniczyć nawigację do widocznych okien RaksSQL.exe.
-[x] Dodać listę okien, odczyt kontrolek, nawigację i pola wyszukiwania.
-[x] Udokumentować konfigurację klienta MCP.
-[x] Sprawdzić wykrywanie narzędzi MCP i odpowiedź listy okien RAKSSQL.
-[x] Dodać instalator Windows i tunel SSH dla AgentDashboard/OpenHands.
-[x] Dodać Streamable HTTP z tokenem i zachować lokalne stdio.
-[x] Przenieść serwer i tunel na Pythona oraz zaktualizować instalator.
-[x] Sprawdzić instalację bez Node, oba transporty MCP i obsługę odmowy połączenia SSH.
-[x] Przełączyć lokalną konfigurację Codexa na Python.
-[ ] Potwierdzić tunel i wywołanie MCP z docelowego procesu OpenHands.
-[ ] Potwierdzić widoczność kontrolek w zalogowanej sesji RAKSSQL.
-[ ] Ustalić, które starsze kontrolki wymagają obsługi wizualnej.
+Cel: MCP odpytuje bazę RAKSa wprost, przy ZAMKNIĘTYM RAKSSQL, i wystawia
+kartotekę/stany/ceny jako narzędzia. Wdrożenie: kontener przez mcp_loader na
+OpenHands, baza osiągana przez tunel z sieci RAKSa.
 
-
-RAKS MCP v2 — dostęp bezpośredni do Firebirda (bez UIA, bez okna)
-
-Cel: MCP odpytuje bazę RAKSa wprost, przy ZAMKNIĘTYM RAKSSQL. KG/KG to konto
-operatora w aplikacji, nie konto Firebirda — do bazy trzeba użyć loginu
-Firebirda, którego używa sam RAKS. Ten login i dokładny SQL wyciągamy
-podsłuchując ruch na porcie 3050 (serwer 192.168.80.21).
-
-Faza 1 — dane logowania do Firebirda  [ZROBIONE INACZEJ]
+ZROBIONE
 [x] Login/hasło Firebirda (RAKS3000) odzyskane z binarki R3API.bpl
     (Blowfish/ECB, klucz = GUID jako ASCII). Sniff/proxy niepotrzebny.
-    fb_proxy.py zostaje w repo jako nieużywany wariant.
-
-Faza 2 — schemat i odczyt  [ZROBIONE]
-[x] Połączenie z bazą: Python + firebird-driver + 64-bit fbclient 4.0.7
-    (klient RAKSa jest 32-bit -> WinError 193; pobrany x64 do Downloads\fb407).
-[x] Schemat odczytany z RDB$ (654 tabele). Model zmapowany i zweryfikowany:
+[x] Połączenie z bazą: Python + firebird-driver + 64-bit klient Firebird 4.x
+    (klient RAKSa jest 32-bit -> WinError 193 w 64-bit Pythonie).
+[x] Schemat z RDB$ (654 tabele). Model zmapowany i zweryfikowany na danych:
     - GM_TOWARY (ID=PK, SKROT=indeks, NAZWA, GTIN, GRUPA->GM_GRUPYT.ID)
     - stan: GM_MAGAZYN (ID_TOWAR, MAGNUM->GM_MAGAZYNY.ID, ILOSC, rezerwacje)
     - ceny: GM_CENNIK (ID_TOWARU, IDCENY->GM_CENY, CENA/CENAB)
     - baza w WIN1250 (connect charset="WIN1250").
-[x] Serwer MCP read-only: raks_db_server.py (FastMCP, stdio).
-    Narzędzia: raks_magazyny, raks_szukaj_towar, raks_towar, raks_stan.
-    Hasło z env RAKS_FB_PASSWORD (NIE w kodzie). Zapytania przetestowane 1:1.
+[x] Serwer raks_db_server.py (FastMCP, stdio, read-only). Narzędzia:
+    raks_magazyny, raks_szukaj_towar, raks_towar, raks_stan.
+    Konfiguracja z env (hasło NIE w kodzie). Zapytania przetestowane 1:1.
+[x] Dockerfile (python-slim + libfbclient2 + mcp + firebird-driver) do budowy
+    przez mcp_loader szablonem "dockerfile".
 
-Faza 2b — wdrożenie przez OpenHands (ad.leadprogressai.app)
-[ ] Tunel z DELL-a do OpenHands (reverse), żeby OpenHands dosięgnął Firebirda
-    192.168.80.21:3050 (OpenHands nie widzi LAN, tylko DELL go widzi).
-[ ] Zainstalować raks_db_server na OpenHands przez mcp-loader (stdio).
-    Na Linuksie OpenHands: libfbclient + firebird-driver; DSN przez tunel.
-[ ] Przekazać creds jako sekret/env mcp-loadera (nie w repo).
-[ ] Test end-to-end: wywołanie narzędzi MCP z OpenHands.
+DO ZROBIENIA — wdrożenie przez mcp_loader (ad.leadprogressai.app)
+[ ] Tunel z komputera w sieci RAKSa do hosta OpenHands (reverse SSH), żeby
+    kontener dosięgnął Firebirda 192.168.80.21:3050. Dla kontenera: wystawić na
+    adresie bramy sieci Dockera serwera i ten adres podać w RAKS_FB_DSN.
+[ ] Agent (profil MCP_Installer): mcp_vet -> mcp_prepare
+    (template=dockerfile, run_cmd=["python","/app/raks_db_server.py"],
+     transport=stdio, env_keys=RAKS_FB_DSN/USER/PASSWORD/CHARSET) -> link.
+[ ] Pracownik w AgentDashboard: wybór profilu + wpisanie sekretów (DSN, RAKS3000,
+    hasło). Sekretów nie podawać w czacie.
+[ ] Test: mcp_test / mcp_call_tool raks_szukaj_towar.
+    Plan B, gdy klient Firebird 3 (libfbclient2) nie dogada się z serwerem FB4:
+    w Dockerfile podmienić na klienta Firebird 4 (rozpakować oficjalny tarball
+    Linux x64 i skopiować libfbclient.so.4), lub RAKS_FB_CLIENT na tę ścieżkę.
 
-Faza 3 — zapis (OSTROŻNIE, osobny etap)
-[ ] Ustalić, czy Integrator (REST na :5000) da się uruchomić — zapisy przez
-    wspierany interfejs, nie bezpośrednio do tabel.
-[ ] Zapisy wprost do Firebirda tylko po pełnym zrozumieniu numeracji, stanów,
-    VAT i triggerów. Domyślnie MCP pozostaje read-only.
-
-Uwaga bezpieczeństwa: odczyt wprost z bazy jest w miarę bezpieczny; zapis
-z pominięciem logiki aplikacji RAKSa może rozjechać spójność danych.
+FAZA ZAPISU (OSTROŻNIE, osobny etap)
+[ ] Zapisy tylko przez wspierany interfejs (Integrator REST) albo po pełnym
+    zrozumieniu numeracji, stanów, VAT i triggerów. Domyślnie MCP read-only.
+    Zapis wprost do tabel z pominięciem logiki RAKSa może rozjechać dane.
