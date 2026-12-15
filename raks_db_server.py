@@ -95,27 +95,35 @@ def _connect():
 
 
 def _query(sql: str, params: tuple = ()) -> list[tuple]:
-    """Wykonaj SELECT w świeżej transakcji (aktualne dane), zwróć wiersze.
+    """Wykonaj SELECT i zwróć wiersze, zawsze w świeżej transakcji.
 
     Serwer jest wyłącznie odczytowy — nie zawiera żadnego INSERT/UPDATE/DELETE.
-    commit() przed zapytaniem kończy poprzednią transakcję, więc każdy odczyt
-    widzi bieżący stan bazy.
+    execute() rozpoczyna transakcję, a commit() PO pobraniu wierszy ją zamyka,
+    więc kolejny odczyt startuje nową transakcję i widzi bieżący, zatwierdzony
+    stan bazy. (Świeżo otwarte połączenie nie ma transakcji, więc commit przed
+    execute rzucałby AttributeError na self._tra = None.)
     """
     global _connection
-    try:
-        if _connection is None:
+    for ostatnia_proba in (False, True):
+        try:
+            if _connection is None:
+                _connect()
+            cur = _connection.cursor()
+            cur.execute(sql, params)
+            rows = cur.fetchall()
+            _connection.commit()
+            return rows
+        except Exception:
+            # posprzątaj ewentualną zerwaną transakcję i spróbuj raz połączyć na nowo
+            try:
+                if _connection is not None:
+                    _connection.rollback()
+            except Exception:
+                pass
+            if ostatnia_proba:
+                raise
             _connect()
-        _connection.commit()
-        cur = _connection.cursor()
-        cur.execute(sql, params)
-        return cur.fetchall()
-    except Exception:
-        # jednorazowa próba ponownego połączenia (np. zerwana sesja)
-        _connect()
-        _connection.commit()
-        cur = _connection.cursor()
-        cur.execute(sql, params)
-        return cur.fetchall()
+    return []  # nieosiągalne
 
 
 def _clean(value):
